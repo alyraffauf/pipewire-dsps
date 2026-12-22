@@ -17,9 +17,9 @@ install profile="":
         fi
 
         PS3="Select a DSP profile: "
-        select selected_profile in omnibook-fh0xxx thinkpad-x1-gen7 thinkpad-x1-gen9 Cancel; do
+        select selected_profile in omnibook-fh0xxx thinkpad-x1-gen7 thinkpad-x1-gen9 zenbook-um3405ga Cancel; do
             case "${selected_profile}" in
-                omnibook-fh0xxx|thinkpad-x1-gen7|thinkpad-x1-gen9)
+                omnibook-fh0xxx|thinkpad-x1-gen7|thinkpad-x1-gen9|zenbook-um3405ga)
                     printf '%s\n' "${selected_profile}"
                     return
                     ;;
@@ -34,6 +34,7 @@ install profile="":
     }
 
     load_profile() {
+        default_device="alsa_output.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__Speaker__sink"
         case "$1" in
             omnibook-fh0xxx)
                 device_name="HP OmniBook Ultra (FH0xxx)"
@@ -50,6 +51,12 @@ install profile="":
                 filter_file="x1c-gen9-filter-chain.json"
                 config_file="99-x1c.conf"
                 ;;
+            zenbook-um3405ga)
+                device_name="ASUS Zenbook 14 (UM3405GA)"
+                filter_file="zenbook-um3405ga-filter-chain.json"
+                config_file="99-zenbook.conf"
+                default_device="alsa_output.pci-0000_63_00.6.analog-stereo"
+                ;;
             *)
                 echo "Unknown profile: $1" >&2
                 exit 1
@@ -65,9 +72,11 @@ install profile="":
 
     detect_audio_device() {
         local detected_device
-        local default_device="alsa_output.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__Speaker__sink"
 
-        detected_device=$(pw-dump 2>/dev/null | grep -o 'alsa_output\\.pci-[^"]*Speaker[^"]*' | head -n1 || true)
+        detected_device=$(pw-dump 2>/dev/null | grep -o 'alsa_output\.pci-[^"]*Speaker[^"]*' | head -n1 || true)
+        if [[ -z "${detected_device}" ]]; then
+            detected_device=$(pw-dump 2>/dev/null | grep -o 'alsa_output\.pci-[^"]*analog-stereo' | head -n1 || true)
+        fi
         if [[ -n "${detected_device}" ]]; then
             echo "Detected speaker device: ${detected_device}" >&2
             printf '%s\n' "${detected_device}"
@@ -103,7 +112,7 @@ install profile="":
     [[ "${response}" =~ ^[Nn]$ ]] && exit 0
 
     echo "Before proceeding, set your speaker volume to 100%; the DSP controls volume."
-    echo "Find your device name with: pw-dump | grep -C 5 Speaker"
+    echo "Find your device name with: pw-dump | grep -E 'alsa_output\.pci-'"
     echo
     audio_device=$(detect_audio_device)
     read -r -p "Enter device name (or press Enter to use ${audio_device}): " user_device

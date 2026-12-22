@@ -16,11 +16,12 @@ sudo rpm-ostree install \
 ```
 
 Run the Justfile from this directory to choose a profile, or provide one of
-`omnibook-fh0xxx`, `thinkpad-x1-gen7`, or `thinkpad-x1-gen9` explicitly:
+`omnibook-fh0xxx`, `thinkpad-x1-gen7`, `thinkpad-x1-gen9`, or
+`zenbook-um3405ga` explicitly:
 
 ```bash
 just
-just install thinkpad-x1-gen9
+just install zenbook-um3405ga
 ```
 
 The `install` recipe copies the selected profile into
